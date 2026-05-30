@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>博文校园植物图鉴</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2d6a4f;
+            --primary-light: #40916c;
+            --primary-dark: #1b4332;
+            --accent: #d4a373;
+            --bg: #f8f9fa;
+            --card-bg: #ffffff;
+            --text: #2c3e50;
+            --text-light: #6c757d;
+            --shadow: 0 4px 20px rgba(0,0,0,0.08);
+            --shadow-hover: 0 8px 30px rgba(0,0,0,0.15);
+            --radius: 16px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* 头部 */
+        .hero {
+            background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 50%, var(--primary-light) 100%);
+            color: white;
+            padding: 80px 20px 60px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            animation: float 20s linear infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(-60px, -60px); }
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .hero h1 {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .hero .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            margin-bottom: 30px;
+            font-weight: 300;
+        }
+
+        .hero-stats {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-top: 30px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        /* 搜索和筛选 */
+        .controls {
+            max-width: 1200px;
+            margin: -30px auto 40px;
+            padding: 0 20px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .controls-inner {
+            background: white;
+            border-radius: var(--radius);
+            padding: 20px 30px;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+            position: relative;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 12px 20px 12px 45px;
+            border: 2px solid #e9ecef;
+            border-radius: 50px;
+            font-size: 1rem;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.1);
+        }
+
+        .search-box::before {
+            content: '🔍';
+            position: absolute;
+            left: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.1rem;
+        }
+
+        .filter-tags {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .filter-tag {
+            padding: 8px 18px;
+            border-radius: 50px;
+            border: 2px solid #e9ecef;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .filter-tag:hover, .filter-tag.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* 植物卡片网格 */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px 60px;
+        }
+
+        .plants-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 30px;
+        }
+
+        .plant-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            position: relative;
+        }
+
+        .plant-card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .plant-card.hidden {
+            display: none;
+        }
+
+        .card-image {
+            width: 100%;
+            height: 240px;
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+
+        .card-image::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 100px;
+            background: linear-gradient(to top, rgba(0,0,0,0.4), transparent);
+        }
+
+        .card-badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(255,255,255,0.95);
+            padding: 6px 14px;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--primary);
+            backdrop-filter: blur(10px);
+        }
+
+        .card-content {
+            padding: 24px;
+        }
+
+        .card-header {
+            margin-bottom: 12px;
+        }
+
+        .card-name {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 4px;
+        }
+
+        .card-latin {
+            font-style: italic;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        .card-category {
+            display: inline-block;
+            background: #e8f5e9;
+            color: var(--primary);
+            padding: 4px 12px;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        .card-desc {
+            color: var(--text-light);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #eee;
+        }
+
+        .card-tags {
+            display: flex;
+            gap: 6px;
+        }
+
+        .card-tag {
+            padding: 4px 10px;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            background: #f0f0f0;
+            color: var(--text-light);
+        }
+
+        .card-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .card-btn:hover {
+            background: var(--primary-dark);
+        }
+
+        /* 详情弹窗 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 24px;
+            max-width: 800px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            transform: scale(0.9) translateY(20px);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .modal-overlay.active .modal {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.9);
+            border: none;
+            cursor: pointer;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            transition: all 0.3s;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .modal-close:hover {
+            background: white;
+            transform: rotate(90deg);
+        }
+
+        .modal-image {
+            width: 100%;
+            height: 320px;
+            background-size: cover;
+            background-position: center;
+            border-radius: 24px 24px 0 0;
+            position: relative;
+        }
+
+        .modal-image::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 150px;
+            background: linear-gradient(to top, rgba(0,0,0,0.5), transparent);
+        }
+
+        .modal-title-area {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 30px;
+            color: white;
+            z-index: 2;
+        }
+
+        .modal-name {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .modal-latin {
+            font-style: italic;
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        .modal-body {
+            padding: 30px;
+        }
+
+        .info-section {
+            margin-bottom: 24px;
+        }
+
+        .info-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .info-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #e8f5e9;
+        }
+
+        .info-icon {
+            width: 32px;
+            height: 32px;
+            background: #e8f5e9;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+
+        .info-content {
+            color: var(--text);
+            line-height: 1.8;
+            font-size: 0.95rem;
+        }
+
+        .info-content p {
+            margin-bottom: 8px;
+        }
+
+        .trivia-box {
+            background: linear-gradient(135deg, #fff9e6, #fff3cd);
+            border-left: 4px solid var(--accent);
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 10px;
+        }
+
+        .trivia-box .info-title {
+            color: #856404;
+            border-bottom-color: #ffeaa7;
+        }
+
+        .trivia-box .info-icon {
+            background: #ffeaa7;
+        }
+
+        .trivia-box .info-content {
+            color: #5d4e37;
+        }
+
+        /* 页脚 */
+        .footer {
+            background: var(--primary-dark);
+            color: white;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .footer p {
+            opacity: 0.8;
+            font-size: 0.9rem;
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2rem;
+            }
+
+            .hero-stats {
+                gap: 20px;
+            }
+
+            .stat-number {
+                font-size: 1.8rem;
+            }
+
+            .plants-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .controls-inner {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .search-box {
+                min-width: 100%;
+            }
+
+            .modal-name {
+                font-size: 1.6rem;
+            }
+        }
+
+        /* 动画 */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .plant-card {
+            animation: fadeInUp 0.6s ease-out forwards;
+        }
+
+        .plant-card:nth-child(1) { animation-delay: 0.05s; }
+        .plant-card:nth-child(2) { animation-delay: 0.1s; }
+        .plant-card:nth-child(3) { animation-delay: 0.15s; }
+        .plant-card:nth-child(4) { animation-delay: 0.2s; }
+        .plant-card:nth-child(5) { animation-delay: 0.25s; }
+        .plant-card:nth-child(6) { animation-delay: 0.3s; }
+        .plant-card:nth-child(7) { animation-delay: 0.35s; }
+        .plant-card:nth-child(8) { animation-delay: 0.4s; }
+        .plant-card:nth-child(9) { animation-delay: 0.45s; }
+        .plant-card:nth-child(10) { animation-delay: 0.5s; }
+        .plant-card:nth-child(11) { animation-delay: 0.55s; }
+    </style>
+</head>
+<body>
+    <!-- 头部 -->
+    <header class="hero">
+        <div class="hero-content">
+            <h1>🌿 博文校园植物图鉴</h1>
+            <p class="subtitle">探索校园中的自然之美，认识身边的绿色朋友</p>
+            <div class="hero-stats">
+                <div class="stat-item">
+                    <span class="stat-number" id="total-plants">11</span>
+                    <span class="stat-label">收录植物</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">6</span>
+                    <span class="stat-label">科属分类</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">∞</span>
+                    <span class="stat-label">自然之美</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 搜索和筛选 -->
+    <div class="controls">
+        <div class="controls-inner">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="搜索植物名称、学名或特征...">
+            </div>
+            <div class="filter-tags">
+                <span class="filter-tag active" data-filter="all">全部</span>
+                <span class="filter-tag" data-filter="观赏">观赏植物</span>
+                <span class="filter-tag" data-filter="药用">药用植物</span>
+                <span class="filter-tag" data-filter="食用">食用植物</span>
+                <span class="filter-tag" data-filter="蕨类">蕨类植物</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 植物卡片网格 -->
+    <div class="container">
+        <div class="plants-grid" id="plantsGrid"></div>
+    </div>
+
+    <!-- 详情弹窗 -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal" id="modal">
+            <button class="modal-close" onclick="closeModal()">×</button>
+            <div class="modal-image" id="modalImage"></div>
+            <div class="modal-title-area">
+                <h2 class="modal-name" id="modalName"></h2>
+                <p class="modal-latin" id="modalLatin"></p>
+            </div>
+            <div class="modal-body">
+                <div class="info-section">
+                    <div class="info-title">
+                        <span class="info-icon">📋</span>
+                        分类信息
+                    </div>
+                    <div class="info-content" id="modalCategory"></div>
+                </div>
+
+                <div class="info-section">
+                    <div class="info-title">
+                        <span class="info-icon">🌍</span>
+                        分布范围
+                    </div>
+                    <div class="info-content" id="modalDistribution"></div>
+                </div>
+
+                <div class="info-section">
+                    <div class="info-title">
+                        <span class="info-icon">🌱</span>
+                        生长习性
+                    </div>
+                    <div class="info-content" id="modalHabits"></div>
+                </div>
+
+                <div class="info-section">
+                    <div class="info-title">
+                        <span class="info-icon">💊</span>
+                        主要作用
+                    </div>
+                    <div class="info-content" id="modalEffects"></div>
+                </div>
+
+                <div class="info-section trivia-box">
+                    <div class="info-title">
+                        <span class="info-icon">✨</span>
+                        趣闻轶事
+                    </div>
+                    <div class="info-content" id="modalTrivia"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <p>博文学校自然社团 · 用心记录身边的每一抹绿色</p>
+        <p style="margin-top: 8px; opacity: 0.6;">🌱 保护植物，就是保护我们的未来</p>
+    </footer>
+
+    <script>
+        // 植物数据 - 已更新为真实植物图片
+        const plants = [
+            {
+                "name": "鸡冠刺桐",
+                "latin_name": "Erythrina crista-galli Linn.",
+                "category": "豆科、刺桐属落叶灌木或小乔木",
+                "distribution": "原产地为南美洲的巴西，中国主要分布在华南地区、云南西双版纳和台湾，国外主要是秘鲁、南亚地区、东南亚的菲律宾等地。",
+                "habits": "喜光树种，耐轻度庇荫，适应性强，生性强健。喜高温高湿气候，生育适温为23~30℃。适宜土层深厚、土壤肥沃的环境。",
+                "effects": "具有清热解毒、消肿止痛、祛风除湿等功效，主要用于治疗风湿痹痛、跌打损伤、咽喉肿痛等症状。树皮和叶片含有黄酮类、生物碱等成分。",
+                "trivia": "在阿根廷被称为'赛波树'（Ceibo），是阿根廷国花，寓意永生、坚忍与热情。在中国福建泉州，刺桐树有着悠久的历史，泉州因此被称为'刺桐城'（Zayton）。",
+                "image": "https://kimi-web-img.moonshot.cn/img/img.huabaike.com/88e9f24258ee253e046f0e8d758ded5260a506b4.jpg",
+                "tags": ["观赏", "药用"]
+            },
+            {
+                "name": "散尾葵",
+                "latin_name": "Dypsis lutescens (H. Wendl.) Beentje & J. Dransf",
+                "category": "被子植物门、单子叶植物纲、棕榈目、棕榈科、散尾葵属",
+                "distribution": "原产马达加斯加，现我国华南、西南等温暖地区广泛栽培，全国各地室内均有盆栽种植。",
+                "habits": "喜温暖湿润、半阴通风的环境，不耐寒、不耐强光暴晒，怕积水，适合疏松肥沃、排水良好的土壤。",
+                "effects": "优良观叶绿植，可净化空气、增加空气湿度；园林中常做景观配植，室内盆栽极具观赏价值；热带地区常用于庭院、行道造景。",
+                "trivia": "枝叶柔软飘逸、形态舒展似凤尾，因此也被叫做'黄椰子''凤尾葵'，是非常经典的网红耐阴室内植物。",
+                "image": "https://kimi-web-img.moonshot.cn/img/flora.naturestore.com.tw/5c40fc8b1e6cbcb0589d6c5dbd741f4bfaa1735e.jpg",
+                "tags": ["观赏"]
+            },
+            {
+                "name": "大花紫薇",
+                "latin_name": "Lagerstroemia speciosa (L.) Pers.",
+                "category": "被子植物门、双子叶植物纲、桃金娘目、千屈菜科、紫薇属",
+                "distribution": "原产于斯里兰卡、印度、马来西亚、越南及菲律宾等热带亚洲地区；中国广东、广西、福建等地有栽培。",
+                "habits": "喜温暖湿润，喜阳光而稍耐阴，喜生于石灰质土壤；生长速度快，耐热、不耐寒、耐旱、耐风、耐修剪、抗污染。",
+                "effects": "优良园林绿化树种，常用作行道树和庭园观赏树；根、花可入药，具敛疮、解毒、凉血止血之效；叶有降血糖、抗氧化和抗真菌活性。",
+                "trivia": "种名'speciosa'意为'美丽的'，指其壮丽的花朵；又被称为'百日红'，因花期长达数月；其拉丁学名是为了纪念瑞典商人兼业余植物学家马格努斯·拉格斯特罗姆。",
+                "image": "https://kimi-web-img.moonshot.cn/img/khh.travel/e659b439c0fc2efb57beae5eddb4834abdf0c4bf",
+                "tags": ["观赏", "药用"]
+            },
+            {
+                "name": "柑橘",
+                "latin_name": "Citrus reticulata Blanco",
+                "category": "芸香科（Rutaceae）柑橘属（Citrus），小乔木或常绿灌木",
+                "distribution": "中国是原产地之一（有4000多年历史），现世界各地广泛栽培。国内主产于秦岭以南、台湾、海南等地。",
+                "habits": "喜温暖湿润、不耐寒，生长适温23-27℃；虽较耐阴，但充足光照果实才更甜；花期4-5月，果期10-12月。",
+                "effects": "食用：富含维生素C，可鲜食或做果汁、罐头。药用：果皮晒干即中药'陈皮'，理气健脾；橘络有通络化痰功效。经济：果皮可提取香精、果胶。",
+                "trivia": "4000年前的夏朝，柑橘就已被列为贡品。在荷兰、德国，橘子曾被称为'中国苹果'。吃太多橘子皮肤会暂时变黄（只要停吃就会恢复）。",
+                "image": "https://kimi-web-img.moonshot.cn/img/wetlandpark.gov.hk/c3e24d05b5d3388b63f767fe778629c2d5d09315.JPG",
+                "tags": ["食用", "药用"]
+            },
+            {
+                "name": "金丝竹",
+                "latin_name": "Bambusa vulgaris var. striata",
+                "category": "禾本科（Poaceae）竹亚科，簕竹属。是泰山竹的栽培变种",
+                "distribution": "原产非洲马达加斯加，我国主要在华南地区栽培，如广东、广西、台湾、海南等地。",
+                "habits": "丛生型，秆高5-15米，直径4-10厘米；喜光、喜暖湿气候，不耐寒，适合疏松肥沃的砂质壤土。",
+                "effects": "观赏：竹秆金黄带绿条纹，优雅美观。食用：竹笋可吃，富含纤维和微量元素。实用：竹材坚硬，常用于建筑、制作乐器、农具等。",
+                "trivia": "与松、梅并称'岁寒三友'，与梅、兰、菊合称'四君子'。古称'七弦竹'，因是制作乐器'竹韵'的主要材料。苏东坡曾言：'宁可食无肉，不可居无竹'。形似'金条镶嵌绿翡翠'，故得名'黄金间碧玉'。",
+                "image": "https://kimi-web-img.moonshot.cn/img/flora.naturestore.com.tw/24908bd725b4bda8b96b63bee7d01eeca30d7e5a.jpg",
+                "tags": ["观赏", "食用"]
+            },
+            {
+                "name": "铁线蕨",
+                "latin_name": "Adiantum capillus-veneris L.",
+                "category": "凤尾蕨科 铁线蕨属",
+                "distribution": "世界：热带、亚热带及温带温暖地区广布。中国：长江以南（粤、桂、闽、琼、川、渝、云贵），北至河北、甘肃。",
+                "habits": "喜明亮散射光，怕强光直射。适温12--25℃；低于5℃易冻伤。喜阴湿、钙质土（石灰岩/墙基常见），是钙质土指示植物。",
+                "effects": "优良观叶植物，常用于盆栽观赏。全草可入药，有清热解毒、利尿消肿之效。",
+                "trivia": "别名：铁丝草、美人发、猪鬃草。叶柄栗黑/紫黑色、细硬如铁丝，有光泽。叶片卵状三角形，小羽片呈斜扇形/小扇子形，边缘有细齿。",
+                "image": "https://kimi-web-img.moonshot.cn/img/brighten.cn/e8623baeb641264cb902b65f3f027d925ee42e40.jpg",
+                "tags": ["蕨类", "观赏", "药用"]
+            },
+            {
+                "name": "大王椰",
+                "latin_name": "Roystonea regia",
+                "category": "棕榈科 大王椰属",
+                "distribution": "原产地：古巴、美国佛罗里达州等美洲热带地区。中国分布：海南、广东、广西、福建、台湾等华南地区。",
+                "habits": "喜高温高湿、阳光充足的环境，不耐寒（长期低于5℃易受冻）。偏好疏松肥沃、排水良好的土壤。",
+                "effects": "观赏：树形挺拔优美，是热带风光的代表，常作为行道树、公园景观树。实用：果实可作饲料；叶鞘可制扫把；叶柄可制牙签。",
+                "trivia": "别名：王棕、文笔树、导弹树。树干单干直立，高10-20米，灰白色，有明显环状叶痕；成年树中部膨大，形似啤酒肚或导弹。",
+                "image": "https://kimi-web-img.moonshot.cn/img/tlpg.hsiliu.org.tw/a8c2537a8bb209d92f30a794253a9f40879198f2.jpg",
+                "tags": ["观赏"]
+            },
+            {
+                "name": "对叶榕",
+                "latin_name": "Ficus hispida L. f.",
+                "category": "被子植物门、桑科、榕属",
+                "distribution": "分布于亚洲东南部和澳大利亚等地。在中国分布于广东、海南、广西、云南和贵州。喜生于海拔120-1600米的沟谷潮湿地带、溪边疏林、低山次生林中。",
+                "habits": "生长在热带地区，喜欢湿润的环境。生长缓慢，但在适宜的环境下可以达到较大的范围。",
+                "effects": "具有祛风除湿、化痰止咳、解毒消肿等功效，主要用于治疗风湿痹痛、咳嗽痰多、痈肿疮毒等症状。",
+                "trivia": "有着像牛奶一样的汁液，是可以饮用的，并且它也有着一定的药用价值。",
+                "image": "https://kimi-web-img.moonshot.cn/img/www.herbarium.gov.hk/9d72938af8e04daca6610897ad6a2fc32939bead.jpg",
+                "tags": ["药用"]
+            },
+            {
+                "name": "海金沙",
+                "latin_name": "Lygodium japonicum (Thunb.) Sw.",
+                "category": "蕨类植物门、薄囊蕨纲、真蕨目、海金沙科、海金沙属",
+                "distribution": "广泛分布于热带和亚热带地区，其在中国的分布范围明确，主要集中在长江以南地区，并延伸至部分北方省份。",
+                "habits": "喜散射光，忌强光直射，适合在半阴或遮阴环境下生长，最适生长温度为18--25℃。喜温暖湿润环境，要求空气湿度较高（60%以上）。",
+                "effects": "能促进尿液生成和排出，缓解小便不利、尿频尿急等症状，对热淋、石淋等泌尿系统疾病有较好疗效。具有清热解毒作用，可用于治疗疮疡肿毒、咽喉肿痛等热毒病症。",
+                "trivia": "是一种能产出'金沙'的蕨类植物，其秋季成熟脱落的孢子细如粉末、色泽金黄，状似海滩金沙，因而得名。",
+                "image": "https://kimi-web-img.moonshot.cn/img/live.staticflickr.com/69e151fa01110fc903485527f69c5dd07b22b8ea.jpg",
+                "tags": ["蕨类", "药用"]
+            },
+            {
+                "name": "九里香",
+                "latin_name": "Murraya exotica L.",
+                "category": "被子植物门、双子叶植物纲，无患子目，芸香科，九里香属",
+                "distribution": "广泛分布于亚洲热带及亚热带地区。",
+                "habits": "喜光，光照越足开花越多且香气浓烈。全年保证每天5-8小时直射光，春秋冬三季可全天晒太阳。最适宜生长温度为20-32℃，属于热带及亚热带植物，不耐寒。",
+                "effects": "主要能帮助缓解疼痛、消散淤血，在调理胃部不适、关节疼痛以及外伤处理方面都有应用，还能配合其他药材治疗病毒感染。",
+                "trivia": "花香浓郁，常在夏秋季节绽放白色小花，形成圆锥状聚伞花序，花朵细密雅致。作为柑橘、柠檬的近亲，九里香不仅花香独特，在文化、园艺及生活中也留下了许多有趣的印记。",
+                "image": "https://kimi-web-img.moonshot.cn/img/www.wetlandpark.gov.hk/072c51809f8f07bf068ec58cb06838200e2c81f1.jpg",
+                "tags": ["观赏", "药用"]
+            },
+            {
+                "name": "红花檵木",
+                "latin_name": "Loropetalum chinense var. rubrum Yieh",
+                "category": "被子植物门、双子叶植物纲、金缕梅目、金缕梅科、檵木属",
+                "distribution": "原产于中国，主要分布在长江中下游及以南地区，现全国各地广泛栽培。",
+                "habits": "喜光，稍耐阴，喜温暖湿润气候，耐寒性较强，耐修剪，适应性强，对土壤要求不严，酸性至中性土壤均可生长。",
+                "effects": "优良的园林观赏植物，叶色常年紫红，花期长、花色艳丽，广泛用于绿篱、色块、造型球及盆景制作；根、叶可入药，有止血、止痛、消炎等功效。",
+                "trivia": "花丝细长如丝带，盛开时宛如燃烧的火焰，因此有'火焰花'的美称；它是檵木的天然变种，因叶片和花朵均呈红色而备受园艺界青睐，被誉为'中国红花檵木之乡'的湖南浏阳更是将其作为地方特色产业大力发展。",
+                "image": "https://kimi-web-img.moonshot.cn/img/bkimg.cdn.bcebos.com/ef8858c1361f5e8c06bbf363f5485812f6d96a17",
+                "tags": ["观赏", "药用"]
+            }
+        ];
+
+        // 渲染植物卡片
+        function renderPlants(filteredPlants) {
+            const grid = document.getElementById('plantsGrid');
+            grid.innerHTML = '';
+
+            filteredPlants.forEach((plant, index) => {
+                const card = document.createElement('div');
+                card.className = 'plant-card';
+                card.style.animationDelay = `${index * 0.05}s`;
+                card.onclick = () => openModal(plant);
+
+                card.innerHTML = `
+                    <div class="card-image" style="background-image: url('${plant.image}')">
+                        <span class="card-badge">${plant.tags[0]}</span>
+                    </div>
+                    <div class="card-content">
+                        <div class="card-header">
+                            <h3 class="card-name">${plant.name}</h3>
+                            <p class="card-latin">${plant.latin_name}</p>
+                        </div>
+                        <span class="card-category">${plant.category.split('、')[0]}</span>
+                        <p class="card-desc">${plant.habits}</p>
+                        <div class="card-footer">
+                            <div class="card-tags">
+                                ${plant.tags.map(tag => `<span class="card-tag">${tag}</span>`).join('')}
+                            </div>
+                            <button class="card-btn">查看详情 →</button>
+                        </div>
+                    </div>
+                `;
+
+                grid.appendChild(card);
+            });
+
+            document.getElementById('total-plants').textContent = filteredPlants.length;
+        }
+
+        // 打开详情弹窗
+        function openModal(plant) {
+            document.getElementById('modalImage').style.backgroundImage = `url('${plant.image}')`;
+            document.getElementById('modalName').textContent = plant.name;
+            document.getElementById('modalLatin').textContent = plant.latin_name;
+            document.getElementById('modalCategory').textContent = plant.category;
+            document.getElementById('modalDistribution').textContent = plant.distribution;
+            document.getElementById('modalHabits').textContent = plant.habits;
+            document.getElementById('modalEffects').textContent = plant.effects;
+            document.getElementById('modalTrivia').textContent = plant.trivia;
+
+            document.getElementById('modalOverlay').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        // 关闭弹窗
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        // 点击遮罩关闭
+        document.getElementById('modalOverlay').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        // ESC键关闭
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+        });
+
+        // 搜索功能
+        document.getElementById('searchInput').addEventListener('input', function() {
+            const query = this.value.toLowerCase();
+            const activeFilter = document.querySelector('.filter-tag.active').dataset.filter;
+
+            const filtered = plants.filter(plant => {
+                const matchesSearch = plant.name.toLowerCase().includes(query) || 
+                                     plant.latin_name.toLowerCase().includes(query) ||
+                                     plant.category.toLowerCase().includes(query) ||
+                                     plant.habits.toLowerCase().includes(query);
+                const matchesFilter = activeFilter === 'all' || plant.tags.includes(activeFilter);
+                return matchesSearch && matchesFilter;
+            });
+
+            renderPlants(filtered);
+        });
+
+        // 筛选功能
+        document.querySelectorAll('.filter-tag').forEach(tag => {
+            tag.addEventListener('click', function() {
+                document.querySelectorAll('.filter-tag').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+
+                const filter = this.dataset.filter;
+                const query = document.getElementById('searchInput').value.toLowerCase();
+
+                const filtered = plants.filter(plant => {
+                    const matchesSearch = plant.name.toLowerCase().includes(query) || 
+                                         plant.latin_name.toLowerCase().includes(query) ||
+                                         plant.category.toLowerCase().includes(query) ||
+                                         plant.habits.toLowerCase().includes(query);
+                    const matchesFilter = filter === 'all' || plant.tags.includes(filter);
+                    return matchesSearch && matchesFilter;
+                });
+
+                renderPlants(filtered);
+            });
+        });
+
+        // 初始化渲染
+        renderPlants(plants);
+    </script>
+</body>
+</html>
